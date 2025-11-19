@@ -1,0 +1,406 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+    <title>شد لخبار</title>
+    <meta name="theme-color" content="#000000">
+    
+    <!-- المكتبات -->
+    <link href="https://fonts.googleapis.com/css2?family=Cairo:wght@400;600;700;900&display=swap" rel="stylesheet">
+    <script src="https://cdn.tailwindcss.com"></script>
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+    <script src="https://cdn.jsdelivr.net/npm/sweetalert2@11"></script>
+
+    <style>
+        body { font-family: 'Cairo', sans-serif; background-color: #f3f4f6; overflow-x: hidden; }
+        ::-webkit-scrollbar { width: 0px; background: transparent; }
+        .app-container { max-width: 500px; margin: 0 auto; background: #ffffff; min-height: 100vh; position: relative; display: flex; flex-direction: column; }
+        .glass-nav { background: rgba(255, 255, 255, 0.98); border-top: 1px solid #eee; padding-bottom: env(safe-area-inset-bottom); }
+        .fade-in { animation: fadeIn 0.2s ease-in-out; }
+        @keyframes fadeIn { from { opacity: 0; } to { opacity: 1; } }
+        .reels-container { height: calc(100vh - 60px); overflow-y: scroll; scroll-snap-type: y mandatory; background: black; position: relative; }
+        .reel-item { height: 100%; width: 100%; scroll-snap-align: start; position: relative; display: flex; align-items: center; justify-content: center; background: #000; }
+        .reel-video { width: 100%; height: 100%; object-fit: cover; }
+        .reel-overlay { position: absolute; bottom: 0; left: 0; right: 0; padding: 20px; background: linear-gradient(to top, rgba(0,0,0,0.9), transparent); color: white; display: flex; justify-content: space-between; align-items: flex-end; pointer-events: none; }
+        .reel-overlay * { pointer-events: auto; }
+        .reel-actions { display: flex; flex-direction: column; gap: 15px; align-items: center; margin-bottom: 20px; }
+        .action-btn { display: flex; flex-direction: column; align-items: center; font-size: 12px; text-shadow: 0 1px 2px rgba(0,0,0,0.5); }
+        .action-btn i { font-size: 26px; margin-bottom: 2px; drop-shadow: 0 2px 4px rgba(0,0,0,0.5); }
+        .chat-bubble { max-width: 75%; padding: 10px 15px; border-radius: 15px; font-size: 14px; margin-bottom: 5px; word-wrap: break-word; }
+        .chat-me { background-color: #2563eb; color: white; align-self: flex-end; }
+        .chat-them { background-color: #e5e7eb; color: black; align-self: flex-start; }
+        .nav-btn.active { color: #2563eb; }
+        .nav-btn { color: #9ca3af; transition: 0.3s; }
+        .badge-dot { position: absolute; top: 0; right: 0; width: 10px; height: 10px; background-color: #ef4444; border-radius: 50%; border: 2px solid white; display: none; }
+        .gift-card:active { transform: scale(0.95); }
+        .shared-header { font-size: 11px; color: #6b7280; margin-bottom: 5px; display: flex; align-items: center; gap: 5px; }
+        .highlight-post { border: 2px solid #2563eb; animation: pulse 2s infinite; }
+        @keyframes pulse { 0% { box-shadow: 0 0 0 0 rgba(37, 99, 235, 0.7); } 70% { box-shadow: 0 0 0 10px rgba(37, 99, 235, 0); } 100% { box-shadow: 0 0 0 0 rgba(37, 99, 235, 0); } }
+    </style>
+</head>
+<body class="bg-gray-100 text-gray-800">
+
+<div class="app-container">
+    
+    <!-- شاشة التحميل -->
+    <div id="loadingScreen" class="fixed inset-0 bg-white z-[200] flex items-center justify-center">
+        <div class="animate-spin rounded-full h-12 w-12 border-b-2 border-blue-600"></div>
+    </div>
+
+    <!-- واجهة الدخول -->
+    <div id="authSection" class="min-h-screen flex flex-col items-center justify-center p-6 bg-white absolute inset-0 z-[100] hidden">
+        <div class="w-full text-center mb-10 fade-in">
+            <div class="w-24 h-24 bg-blue-600 rounded-3xl mx-auto flex items-center justify-center shadow-xl mb-4">
+                <i class="fas fa-bolt text-white text-5xl"></i>
+            </div>
+            <h1 class="text-3xl font-black text-blue-900">شد لخبار</h1>
+            <p class="text-gray-500">منصة التواصل الموريتانية</p>
+        </div>
+        <div class="w-full space-y-3 fade-in">
+            <div id="loginForm">
+                <input type="email" id="loginEmail" placeholder="البريد الإلكتروني" class="w-full p-4 bg-gray-50 rounded-xl outline-none border focus:border-blue-500 mb-3">
+                <input type="password" id="loginPass" placeholder="كلمة المرور" class="w-full p-4 bg-gray-50 rounded-xl outline-none border focus:border-blue-500 mb-3">
+                <button onclick="login()" class="w-full p-4 bg-blue-600 text-white rounded-xl font-bold shadow-lg">تسجيل الدخول</button>
+                <p class="text-center mt-4 text-gray-500 cursor-pointer" onclick="toggleAuthMode()">إنشاء حساب جديد</p>
+            </div>
+            <div id="registerForm" class="hidden space-y-3">
+                <input type="text" id="regName" placeholder="الاسم الكامل" class="w-full p-4 bg-gray-50 rounded-xl outline-none border focus:border-blue-500">
+                <input type="email" id="regEmail" placeholder="البريد الإلكتروني" class="w-full p-4 bg-gray-50 rounded-xl outline-none border focus:border-blue-500">
+                <input type="password" id="regPass" placeholder="كلمة المرور" class="w-full p-4 bg-gray-50 rounded-xl outline-none border focus:border-blue-500">
+                <button onclick="register()" class="w-full p-4 bg-green-600 text-white rounded-xl font-bold shadow-lg">إنشاء حساب</button>
+                <p class="text-center mt-4 text-gray-500 cursor-pointer" onclick="toggleAuthMode()">لديك حساب؟ تسجيل الدخول</p>
+            </div>
+        </div>
+    </div>
+
+    <!-- التطبيق الرئيسي -->
+    <div id="mainApp" class="hidden h-full flex flex-col">
+        <header id="mainHeader" class="bg-white sticky top-0 z-40 px-4 py-3 flex justify-between items-center border-b shadow-sm">
+            <div class="flex items-center gap-3"><img src="" id="headerAvatar" class="w-9 h-9 rounded-full object-cover border"><h2 class="text-lg font-black text-blue-800">شد لخبار</h2></div>
+            <div class="flex items-center gap-3">
+                <div onclick="toggleNotifications()" class="relative cursor-pointer p-2"><i class="fas fa-bell text-gray-600 text-xl"></i><span id="notifBadge" class="badge-dot"></span></div>
+                <div onclick="toggleRechargeModal()" class="bg-yellow-50 px-3 py-1 rounded-full flex items-center cursor-pointer border border-yellow-200"><i class="fas fa-coins text-yellow-500 ml-2"></i><span id="userCoins" class="font-bold text-yellow-700 text-sm">0</span></div>
+            </div>
+        </header>
+
+        <div class="flex-1 overflow-y-auto pb-16" id="contentArea">
+            <div id="homeTab" class="tab-content fade-in">
+                <div id="showAllBtn" class="hidden p-4 bg-blue-50 text-center cursor-pointer" onclick="clearUrlParams()"><span class="text-blue-600 font-bold">عرض جميع المنشورات</span></div>
+                <div class="bg-white p-4 mb-2 shadow-sm" id="createPostBox">
+                    <div class="flex gap-3"><img src="" id="postAvatar" class="w-10 h-10 rounded-full object-cover"><textarea id="postContent" placeholder="شنو هو جديدك؟" class="w-full bg-gray-50 rounded-xl p-3 border-none resize-none focus:outline-none h-16 text-sm"></textarea></div>
+                    <div class="flex justify-between items-center mt-3">
+                        <label class="flex items-center gap-2 text-gray-500 cursor-pointer hover:text-green-600 p-2 bg-gray-50 rounded-lg"><i class="fas fa-photo-video text-green-600"></i><span class="text-xs font-bold">صورة / فيديو</span><input type="file" id="postImage" class="hidden" accept="image/*,video/*"></label>
+                        <button onclick="createPost()" class="bg-blue-600 text-white px-6 py-2 rounded-full text-sm font-bold shadow">نشر</button>
+                    </div>
+                </div>
+                <div id="feedContainer" class="space-y-3 pb-4"></div>
+            </div>
+            <div id="chatsTab" class="tab-content hidden fade-in p-2"><h3 class="font-bold text-xl px-2 mb-4 text-gray-800">الدردشات</h3><div id="conversationsList" class="space-y-1"></div></div>
+            <div id="reelsTab" class="tab-content hidden bg-black h-full absolute inset-0 bottom-16 z-30">
+                <div class="absolute top-4 right-4 z-50"><button onclick="document.getElementById('reelUpload').click()" class="text-white text-2xl drop-shadow-lg"><i class="fas fa-camera"></i></button><input type="file" id="reelUpload" class="hidden" accept="video/*" onchange="uploadReel()"></div>
+                <div id="reelsContainer" class="reels-container"></div>
+            </div>
+        </div>
+    </div>
+
+    <nav id="bottomNav" class="hidden fixed bottom-0 w-full max-w-[500px] glass-nav z-50 flex justify-around items-center py-3 shadow-[0_-4px_6px_-1px_rgba(0,0,0,0.05)]">
+        <button onclick="switchTab('home')" id="nav-home" class="nav-btn active flex flex-col items-center"><i class="fas fa-home text-xl mb-1"></i><span class="text-[10px] font-bold">الرئيسية</span></button>
+        <button onclick="switchTab('reels')" id="nav-reels" class="nav-btn flex flex-col items-center"><i class="fas fa-play-circle text-xl mb-1"></i><span class="text-[10px] font-bold">ريلز</span></button>
+        <button onclick="switchTab('chats')" id="nav-chats" class="nav-btn flex flex-col items-center"><i class="fas fa-comments text-xl mb-1"></i><span class="text-[10px] font-bold">الدردشات</span></button>
+        <button onclick="toggleRechargeModal()" class="nav-btn flex flex-col items-center"><i class="fas fa-wallet text-xl mb-1"></i><span class="text-[10px] font-bold">المحفظة</span></button>
+        <button id="adminBtn" onclick="toggleAdminPanel()" class="hidden nav-btn text-red-500 flex flex-col items-center"><i class="fas fa-shield-alt text-xl mb-1"></i><span class="text-[10px] font-bold">الإدارة</span></button>
+        <button onclick="toggleProfileModal()" class="nav-btn flex flex-col items-center"><i class="fas fa-user text-xl mb-1"></i><span class="text-[10px] font-bold">حسابي</span></button>
+    </nav>
+
+    <!-- النوافذ المنبثقة -->
+    <div id="giftModal" class="hidden fixed inset-0 bg-black/70 z-[100] flex items-end sm:items-center justify-center p-4 backdrop-blur-sm fade-in"><div class="bg-blue-50 w-full max-w-sm rounded-3xl overflow-hidden shadow-2xl relative h-[80vh] flex flex-col"><div class="bg-blue-900 text-white p-4 flex justify-between items-center shadow-lg"><button onclick="closeGiftModal()" class="w-8 h-8 rounded-full bg-white/20 flex items-center justify-center hover:bg-white/30"><i class="fas fa-times"></i></button><h3 class="font-bold text-lg">أرسل هدية</h3><div class="bg-black/30 px-3 py-1 rounded-full flex items-center gap-1 border border-white/20"><span id="giftModalBalance" class="font-bold">0</span><i class="fas fa-coins text-yellow-400"></i></div></div><div class="flex-1 overflow-y-auto p-4 grid grid-cols-3 gap-3" id="giftGrid"></div></div></div>
+    <div id="rechargeModal" class="hidden fixed inset-0 bg-black/60 z-[60] flex items-center justify-center p-4 backdrop-blur-sm"><div class="bg-white w-full max-w-sm rounded-2xl p-6 shadow-2xl"><div class="flex justify-between mb-4"><h3 class="text-lg font-bold">شحن الرصيد</h3><button onclick="toggleRechargeModal()"><i class="fas fa-times"></i></button></div><div class="bg-blue-50 p-3 rounded-xl text-center mb-4 border border-blue-100"><p class="text-xs text-gray-500">أرسل المبلغ إلى الرقم:</p><p class="text-2xl font-black text-blue-600 select-all">20479962</p><p class="text-xs text-red-500 font-bold mt-2 bg-red-50 p-1 rounded border border-red-100">⚠️ ملاحظة: 1 عملة = 1 أوقية قديمة</p></div><input type="number" id="rechargeAmount" placeholder="المبلغ المطلوب" class="w-full p-3 border rounded-xl mb-3"><input type="file" id="rechargeImage" class="w-full mb-4 text-sm" accept="image/*"><button onclick="submitRecharge()" class="w-full py-3 bg-blue-600 text-white rounded-xl font-bold">إرسال الطلب</button></div></div>
+    <div id="notifModal" class="hidden fixed inset-0 bg-black/50 z-[90] flex justify-end"><div class="bg-white w-3/4 max-w-sm h-full shadow-2xl p-4 overflow-y-auto fade-in"><div class="flex justify-between items-center mb-4 border-b pb-2"><h3 class="font-bold text-lg">الإشعارات</h3><button onclick="toggleNotifications()"><i class="fas fa-times"></i></button></div><div id="notifList" class="space-y-3"></div></div></div>
+    <div id="chatModal" class="hidden fixed inset-0 bg-white z-[80] flex flex-col fade-in"><div class="bg-white p-4 border-b shadow-sm flex items-center justify-between sticky top-0"><div class="flex items-center gap-3"><button onclick="closeChat()" class="text-gray-600"><i class="fas fa-arrow-right text-xl"></i></button><img src="" id="chatHeaderAvatar" class="w-10 h-10 rounded-full bg-gray-200 object-cover"><div class="flex items-center gap-1"><h3 class="font-bold text-lg" id="chatHeaderName">المستخدم</h3><span id="chatHeaderBadge"></span></div></div></div><div id="chatMessages" class="flex-1 overflow-y-auto p-4 flex flex-col bg-gray-50 pb-20"></div><div class="p-3 bg-white border-t flex gap-2 items-center fixed bottom-0 w-full max-w-[500px]"><label class="cursor-pointer text-gray-500 p-2 hover:text-blue-600"><i class="fas fa-camera text-xl"></i><input type="file" id="chatImageInput" class="hidden" accept="image/*" onchange="sendChatImage()"></label><input type="text" id="chatInput" placeholder="اكتب رسالة..." class="flex-1 bg-gray-100 p-3 rounded-full outline-none text-sm"><button onclick="sendMessage()" class="bg-blue-600 text-white w-10 h-10 rounded-full flex items-center justify-center shadow"><i class="fas fa-paper-plane rtl:rotate-180"></i></button></div></div>
+    <div id="adminPanel" class="hidden fixed inset-0 bg-white z-[70] overflow-y-auto fade-in"><div class="sticky top-0 bg-white border-b p-4 flex justify-between items-center shadow-sm"><h2 class="text-xl font-bold">لوحة الإدارة</h2><button onclick="toggleAdminPanel()" class="bg-gray-100 w-8 h-8 rounded-full"><i class="fas fa-times"></i></button></div><div class="p-4"><div class="flex gap-2 mb-4 border-b pb-2"><button onclick="switchAdminTab('requests')" id="tab-requests" class="flex-1 py-2 bg-blue-600 text-white rounded-lg font-bold text-sm">طلبات الشحن</button><button onclick="switchAdminTab('users')" id="tab-users" class="flex-1 py-2 bg-gray-200 text-gray-700 rounded-lg font-bold text-sm">المستخدمين</button></div><div id="adminRequestsSection"><div id="rechargeRequestsList" class="space-y-3"></div></div><div id="adminUsersSection" class="hidden space-y-3"></div></div></div>
+    <div id="profileModal" class="hidden fixed inset-0 bg-white z-[65] overflow-y-auto fade-in"><div class="relative h-48 bg-gray-300"><img src="" id="profileCover" class="w-full h-full object-cover"><button onclick="toggleProfileModal()" class="absolute top-4 right-4 bg-black/30 text-white w-10 h-10 rounded-full flex items-center justify-center"><i class="fas fa-arrow-right"></i></button><button onclick="logout()" class="absolute top-4 left-4 bg-red-500 text-white px-3 py-1 rounded-full text-sm font-bold shadow">خروج</button></div><div class="px-5 pb-10"><div class="relative -mt-16 inline-block"><img src="" id="profileAvatarBig" class="w-32 h-32 rounded-full border-4 border-white object-cover bg-white"><button onclick="document.getElementById('uploadAvatar').click()" class="absolute bottom-0 right-0 bg-gray-800 text-white p-2 rounded-full text-xs"><i class="fas fa-camera"></i></button></div><div class="mt-3 flex items-center gap-2"><h2 class="text-2xl font-black" id="profileName">User</h2><span id="profileBadge"></span></div><p class="text-gray-500 text-sm" id="profileEmail">email</p><input type="file" id="uploadAvatar" class="hidden" onchange="updateProfileImage('avatar')"></div></div>
+
+</div>
+
+<!-- Firebase SDK -->
+<script type="module">
+    // استيراد المكتبات من CDN
+    import { initializeApp } from "https://www.gstatic.com/firebasejs/9.22.0/firebase-app.js";
+    import { getAnalytics } from "https://www.gstatic.com/firebasejs/9.22.0/firebase-analytics.js";
+    import { getAuth, createUserWithEmailAndPassword, signInWithEmailAndPassword, onAuthStateChanged, signOut } from "https://www.gstatic.com/firebasejs/9.22.0/firebase-auth.js";
+    import { getFirestore, collection, addDoc, getDocs, doc, updateDoc, setDoc, onSnapshot, query, orderBy, where, getDoc, deleteDoc } from "https://www.gstatic.com/firebasejs/9.22.0/firebase-firestore.js";
+
+    // ✅ إعدادات Firebase الخاصة بك
+    const firebaseConfig = {
+        apiKey: "AIzaSyDHZbro2ZWcUWl48uJt_pokLMQS06rqJGM",
+        authDomain: "chedelkbar.firebaseapp.com",
+        projectId: "chedelkbar",
+        storageBucket: "chedelkbar.firebasestorage.app",
+        messagingSenderId: "934400990100",
+        appId: "1:934400990100:web:94c0e81fda4415c6124d81",
+        measurementId: "G-XPE4M57ZD0"
+    };
+
+    // تهيئة التطبيق
+    let app, auth, db, analytics;
+    try {
+        app = initializeApp(firebaseConfig);
+        analytics = getAnalytics(app);
+        auth = getAuth(app);
+        db = getFirestore(app);
+    } catch (e) {
+        console.error("خطأ في إعدادات Firebase", e);
+    }
+
+    // Global Variables
+    const ADMIN_EMAIL = "agwfmhmd@gmail.com";
+    let currentUser = null;
+    let currentChatPartner = null;
+    let activeTab = 'home';
+    let currentGiftTarget = null;
+    let currentGiftSource = 'profile';
+
+    // DOM Elements
+    window.toggleAuthMode = () => {
+        document.getElementById('loginForm').classList.toggle('hidden');
+        document.getElementById('registerForm').classList.toggle('hidden');
+    };
+
+    // Auth State Observer
+    onAuthStateChanged(auth, async (user) => {
+        const loading = document.getElementById('loadingScreen');
+        const authSec = document.getElementById('authSection');
+        const mainApp = document.getElementById('mainApp');
+        const bottomNav = document.getElementById('bottomNav');
+
+        if (user) {
+            const userDoc = await getDoc(doc(db, "users", user.uid));
+            if (userDoc.exists()) {
+                currentUser = { uid: user.uid, ...userDoc.data() };
+                
+                authSec.classList.add('hidden');
+                loading.classList.add('hidden');
+                mainApp.classList.remove('hidden');
+                bottomNav.classList.remove('hidden');
+                bottomNav.style.display = 'flex';
+
+                if(currentUser.email === ADMIN_EMAIL) document.getElementById('adminBtn').classList.remove('hidden');
+                
+                updateUI();
+                listenToFeed();
+                listenToNotifications();
+                checkUrlForPost();
+                
+            } else {
+                await signOut(auth);
+                location.reload();
+            }
+        } else {
+            currentUser = null;
+            mainApp.classList.add('hidden');
+            bottomNav.classList.add('hidden');
+            loading.classList.add('hidden');
+            authSec.classList.remove('hidden');
+            
+            const urlParams = new URLSearchParams(window.location.search);
+            if(urlParams.get('postId')) {
+                Swal.fire({ icon: 'info', title: 'أهلاً بك', text: 'يرجى تسجيل الدخول لمشاهدة المنشور', timer: 3000, showConfirmButton: false });
+            }
+        }
+    });
+
+    // --- Auth Functions ---
+    window.register = async () => {
+        const n = document.getElementById('regName').value;
+        const e = document.getElementById('regEmail').value.toLowerCase().trim();
+        const p = document.getElementById('regPass').value;
+        if (!n || !e || !p) return Swal.fire('خطأ', 'املأ جميع الحقول', 'error');
+
+        try {
+            const userCred = await createUserWithEmailAndPassword(auth, e, p);
+            const newUser = {
+                name: n, email: e, coins: (e === ADMIN_EMAIL) ? 9999999 : 0,
+                avatar: `https://ui-avatars.com/api/?name=${n}&background=random`, cover: 'https://via.placeholder.com/600x200', friends: []
+            };
+            await setDoc(doc(db, "users", userCred.user.uid), newUser);
+            Swal.fire('نجاح', 'تم إنشاء الحساب', 'success');
+        } catch (error) { Swal.fire('خطأ', error.message, 'error'); }
+    };
+
+    window.login = async () => {
+        const e = document.getElementById('loginEmail').value.toLowerCase().trim();
+        const p = document.getElementById('loginPass').value;
+        try { await signInWithEmailAndPassword(auth, e, p); } catch (error) { Swal.fire('خطأ', 'بيانات الدخول غير صحيحة', 'error'); }
+    };
+    window.logout = () => signOut(auth);
+
+    // --- UI Update ---
+    function updateUI() {
+        document.getElementById('userCoins').innerText = currentUser.coins.toLocaleString();
+        document.getElementById('headerAvatar').src = currentUser.avatar;
+        document.getElementById('postAvatar').src = currentUser.avatar;
+        document.getElementById('profileName').innerText = currentUser.name;
+        document.getElementById('profileBadge').innerHTML = getBadge(currentUser.email);
+        document.getElementById('profileEmail').innerText = currentUser.email;
+        document.getElementById('profileAvatarBig').src = currentUser.avatar;
+        document.getElementById('profileCover').src = currentUser.cover;
+    }
+    function getBadge(email) { return (email === ADMIN_EMAIL) ? '<i class="fas fa-check-circle text-green-500 ml-1" title="مدير موثق"></i>' : ''; }
+
+    // --- Posts & Feed ---
+    let posts = [];
+    function listenToFeed() {
+        const q = query(collection(db, "posts"), orderBy("timestamp", "desc"));
+        onSnapshot(q, (snapshot) => {
+            posts = snapshot.docs.map(doc => ({ id: doc.id, ...doc.data() }));
+            const urlParams = new URLSearchParams(window.location.search);
+            renderFeed(urlParams.get('postId'));
+            if(activeTab === 'reels') renderReels();
+        });
+    }
+
+    window.createPost = async () => {
+        const content = document.getElementById('postContent').value;
+        const fileInput = document.getElementById('postImage');
+        if (!content && !fileInput.files[0]) return;
+        const savePost = async (media = null, type = null) => {
+            await addDoc(collection(db, "posts"), {
+                userId: currentUser.uid, userName: currentUser.name, userAvatar: currentUser.avatar, userEmail: currentUser.email,
+                content, media, mediaType: type, likes: [], timestamp: Date.now(), isShared: false
+            });
+            document.getElementById('postContent').value = ''; fileInput.value = ''; Swal.fire({ icon: 'success', title: 'تم النشر', timer: 1000, showConfirmButton: false });
+        };
+        if (fileInput.files[0]) {
+            const reader = new FileReader();
+            reader.onload = (e) => savePost(e.target.result, fileInput.files[0].type.startsWith('video') ? 'video' : 'image');
+            reader.readAsDataURL(fileInput.files[0]);
+        } else { savePost(); }
+    };
+
+    window.renderFeed = (targetPostId = null) => {
+        const c = document.getElementById('feedContainer'); c.innerHTML = '';
+        let displayPosts = posts;
+        if (targetPostId) {
+            displayPosts = posts.filter(p => p.id === targetPostId);
+            document.getElementById('showAllBtn').classList.remove('hidden'); document.getElementById('createPostBox').classList.add('hidden');
+        } else {
+            document.getElementById('showAllBtn').classList.add('hidden'); document.getElementById('createPostBox').classList.remove('hidden');
+        }
+
+        if(displayPosts.length === 0 && targetPostId) { c.innerHTML = '<div class="text-center p-4">المنشور غير موجود</div>'; return; }
+
+        displayPosts.forEach(p => {
+            const isMe = p.userId === currentUser.uid;
+            const isLiked = p.likes && p.likes.includes(currentUser.uid);
+            const sharedHeader = p.isShared ? `<div class="shared-header"><i class="fas fa-retweet text-green-600"></i> قام <b>${p.userName}</b> بمشاركة منشور <b>${p.originalAuthor}</b></div>` : '';
+            let mediaHtml = '';
+            if (p.media) { mediaHtml = p.mediaType === 'video' ? `<video src="${p.media}" controls class="w-full rounded-lg mt-2 max-h-80 bg-black"></video>` : `<img src="${p.media}" class="w-full rounded-lg mt-2 object-cover max-h-80">`; }
+
+            c.innerHTML += `
+            <div class="bg-white p-4 border-b border-gray-100 fade-in ${targetPostId ? 'highlight-post' : ''}">
+                ${sharedHeader}
+                <div class="flex justify-between items-start">
+                    <div class="flex items-center gap-2 mb-2">
+                        <img src="${p.userAvatar}" class="w-10 h-10 rounded-full border">
+                        <div><div class="flex gap-1 items-center"><h4 class="font-bold text-sm">${p.userName}</h4>${getBadge(p.userEmail)}</div><span class="text-[10px] text-gray-400">${new Date(p.timestamp).toLocaleTimeString('ar-MA')}</span></div>
+                    </div>
+                    ${(isMe || currentUser.email === ADMIN_EMAIL) ? `<button onclick="deletePost('${p.id}')" class="text-red-500 text-xs">حذف</button>` : ''}
+                </div>
+                <p class="text-gray-800 text-sm mb-2 whitespace-pre-wrap">${p.content}</p>
+                ${mediaHtml}
+                <div class="flex justify-between mt-3 pt-2 border-t">
+                    <button onclick="toggleLike('${p.id}')" class="${isLiked ? 'text-red-500' : 'text-gray-500'} text-sm"><i class="${isLiked ? 'fas' : 'far'} fa-heart"></i> ${p.likes ? p.likes.length : 0}</button>
+                    <button onclick="shareOptions('${p.id}')" class="text-gray-500 text-sm"><i class="fas fa-share-alt"></i> مشاركة</button>
+                    ${!isMe ? `<button onclick="openGiftModal('${p.userId}', 'profile')" class="text-yellow-600 text-xs bg-yellow-50 px-3 py-1 rounded-full border border-yellow-200 font-bold shadow-sm">أرسل هدية</button>` : ''}
+                </div>
+            </div>`;
+        });
+    };
+
+    // --- Actions ---
+    window.toggleLike = async (postId) => {
+        const postRef = doc(db, "posts", postId);
+        const p = posts.find(x => x.id === postId);
+        let newLikes = p.likes || [];
+        if (newLikes.includes(currentUser.uid)) newLikes = newLikes.filter(id => id !== currentUser.uid); else newLikes.push(currentUser.uid);
+        await updateDoc(postRef, { likes: newLikes });
+    };
+    window.deletePost = async (postId) => { if(confirm('حذف؟')) await deleteDoc(doc(db, "posts", postId)); };
+    
+    window.shareOptions = (postId) => {
+        Swal.fire({
+            title: 'مشاركة المنشور', showDenyButton: true, showCancelButton: true, confirmButtonText: '<i class="fab fa-whatsapp"></i> واتساب', denyButtonText: '<i class="fas fa-retweet"></i> إعادة نشر', cancelButtonText: 'إلغاء', confirmButtonColor: '#25D366', denyButtonColor: '#3b82f6'
+        }).then((result) => {
+            if (result.isConfirmed) {
+                const postUrl = window.location.origin + window.location.pathname + '?postId=' + postId;
+                const text = encodeURIComponent(`شوف هذا المنشور على شد لخبار: \n${postUrl}`);
+                window.open(`https://wa.me/?text=${text}`, '_blank');
+            } else if (result.isDenied) { repostInternal(postId); }
+        });
+    };
+    async function repostInternal(postId) {
+        const op = posts.find(p => p.id === postId); if (!op) return;
+        await addDoc(collection(db, "posts"), {
+            userId: currentUser.uid, userName: currentUser.name, userAvatar: currentUser.avatar, userEmail: currentUser.email,
+            content: op.content, media: op.media, mediaType: op.mediaType, likes: [], timestamp: Date.now(), isShared: true, originalAuthor: op.userName
+        });
+        Swal.fire('تمت إعادة النشر', '', 'success');
+    }
+    window.clearUrlParams = () => { window.history.pushState({}, document.title, window.location.pathname); renderFeed(); };
+    window.checkUrlForPost = () => { const urlParams = new URLSearchParams(window.location.search); if (urlParams.get('postId')) window.switchTab('home'); }
+
+    // --- Gifts ---
+    const gifts = [ {id:1,name:'نعناع',cost:10,icon:'🌿'}, {id:2,name:'أتاي',cost:50,icon:'🍵'}, {id:3,name:'عملة',cost:100,icon:'💶'}, {id:4,name:'زريك',cost:200,icon:'🥛'}, {id:5,name:'بونتي',cost:500,icon:'🍫'}, {id:6,name:'رسالة',cost:5000,icon:'💌'}, {id:7,name:'فرس',cost:10000,icon:'🐎'}, {id:8,name:'أسد',cost:20000,icon:'🦁'}, {id:9,name:'طائرة',cost:50000,icon:'✈️'} ];
+    window.openGiftModal = (tid, source) => { currentGiftTarget = tid; currentGiftSource = source; document.getElementById('giftModal').classList.remove('hidden'); document.getElementById('giftModalBalance').innerText = currentUser.coins.toLocaleString(); const g = document.getElementById('giftGrid'); g.innerHTML = ''; gifts.forEach(gf => { g.innerHTML += `<div class="gift-card bg-white rounded-2xl p-2 shadow-sm border border-gray-100 flex flex-col items-center justify-between h-32"><div class="text-4xl mt-2">${gf.icon}</div><div class="w-full text-center"><div class="text-blue-500 bg-blue-50 rounded-lg text-xs font-bold py-1 mb-2">Coins ${gf.cost}</div><button onclick="sendSelectedGift(${gf.id})" class="w-full bg-blue-900 text-white text-xs font-bold py-2 rounded-xl">يرسل</button></div></div>`; }); };
+    window.closeGiftModal = () => { document.getElementById('giftModal').classList.add('hidden'); currentGiftTarget = null; };
+    window.sendSelectedGift = async (gid) => {
+        const g = gifts.find(x => x.id === gid); if (!g || !currentGiftTarget) return;
+        if (currentUser.email !== ADMIN_EMAIL && currentUser.coins < g.cost) return Swal.fire('الرصيد لا يكفي', '', 'error');
+        if (currentUser.email !== ADMIN_EMAIL) { const newBalance = currentUser.coins - g.cost; await updateDoc(doc(db, "users", currentUser.uid), { coins: newBalance }); currentUser.coins = newBalance; }
+        const targetRef = doc(db, "users", currentGiftTarget);
+        const targetSnap = await getDoc(targetRef);
+        if(targetSnap.exists()) {
+            await updateDoc(targetRef, { coins: (targetSnap.data().coins || 0) + g.cost });
+            const context = currentGiftSource === 'reel' ? 'من خلال الريلز 🎥' : '';
+            await addDoc(collection(db, "notifications"), { to: currentGiftTarget, type: 'gift', text: `أرسل لك ${currentUser.name} هدية: ${g.name} ${g.icon} ${context}`, read: false, timestamp: Date.now() });
+        }
+        updateUI(); document.getElementById('giftModalBalance').innerText = currentUser.coins.toLocaleString(); Swal.fire({ title: `تم إرسال ${g.name}`, timer: 1500, showConfirmButton: false }); closeGiftModal();
+    };
+
+    // --- Other Features ---
+    window.switchTab = (n) => { activeTab=n; ['homeTab','chatsTab','reelsTab'].forEach(id=>document.getElementById(id).classList.add('hidden')); ['nav-home','nav-chats','nav-reels'].forEach(id=>document.getElementById(id).classList.remove('active')); if(n==='home'){document.getElementById('homeTab').classList.remove('hidden'); document.getElementById('nav-home').classList.add('active'); document.getElementById('mainHeader').classList.remove('hidden'); renderFeed();} else if(n==='chats'){document.getElementById('chatsTab').classList.remove('hidden'); document.getElementById('nav-chats').classList.add('active'); document.getElementById('mainHeader').classList.remove('hidden'); renderConversationsList();} else if(n==='reels'){document.getElementById('reelsTab').classList.remove('hidden'); document.getElementById('nav-reels').classList.add('active'); document.getElementById('mainHeader').classList.add('hidden'); renderReels();} };
+    window.renderReels = () => { const c = document.getElementById('reelsContainer'); c.innerHTML = ''; const vPosts = posts.filter(p => p.media && p.mediaType === 'video'); if (vPosts.length === 0) { c.innerHTML = '<div class="h-full flex flex-col items-center justify-center text-white"><p>لا توجد ريلز</p></div>'; return; } vPosts.forEach(p => { const isLiked = p.likes && p.likes.includes(currentUser.uid); c.innerHTML += `<div class="reel-item"><video src="${p.media}" class="reel-video" loop autoplay muted playsinline onclick="this.muted = !this.muted"></video><div class="reel-overlay"><div><h4 class="font-bold">${p.userName}</h4><p class="text-sm">${p.content}</p></div><div class="reel-actions"><button onclick="toggleLike('${p.id}')" class="action-btn"><i class="fas fa-heart ${isLiked ? 'text-red-500' : 'text-white'}"></i></button><button onclick="shareOptions('${p.id}')" class="action-btn"><i class="fas fa-share text-white"></i></button></div></div></div>`; }); };
+    window.uploadReel = async () => { const input = document.getElementById('reelUpload'); if(input.files[0]) { const reader = new FileReader(); reader.onload = async (e) => { await addDoc(collection(db, "posts"), { userId: currentUser.uid, userName: currentUser.name, userAvatar: currentUser.avatar, userEmail: currentUser.email, content: "ريلز جديد", media: e.target.result, mediaType: 'video', likes: [], timestamp: Date.now(), isShared: false }); Swal.fire('تم النشر', '', 'success'); }; reader.readAsDataURL(input.files[0]); } }
+    window.toggleRechargeModal = () => document.getElementById('rechargeModal').classList.toggle('hidden');
+    window.submitRecharge = async () => { const amt = document.getElementById('rechargeAmount').value; const file = document.getElementById('rechargeImage').files[0]; if(amt && file) { const r = new FileReader(); r.onload = async (e) => { await addDoc(collection(db, "requests"), { userId: currentUser.uid, userName: currentUser.name, amount: parseInt(amt), proof: e.target.result, status: 'pending', timestamp: Date.now() }); toggleRechargeModal(); Swal.fire('تم الطلب', '', 'info'); }; r.readAsDataURL(file); } };
+    window.toggleAdminPanel = () => { if(currentUser.email===ADMIN_EMAIL) document.getElementById('adminPanel').classList.toggle('hidden'); switchAdminTab('requests'); };
+    window.switchAdminTab = (t) => { document.getElementById('adminRequestsSection').className = t === 'requests' ? '' : 'hidden'; document.getElementById('adminUsersSection').className = t === 'users' ? '' : 'hidden'; if(t === 'requests') fetchRequests(); else fetchUsers(); };
+    async function fetchRequests() { const q = query(collection(db, "requests"), where("status", "==", "pending")); const snap = await getDocs(q); const list = document.getElementById('rechargeRequestsList'); list.innerHTML = snap.empty ? 'لا توجد طلبات' : ''; snap.forEach(doc => { const r = doc.data(); list.innerHTML += `<div class="bg-white p-3 border mb-2"><b>${r.userName}</b> ${r.amount}<br><img src="${r.proof}" class="h-20"><div class="flex gap-2 mt-2"><button onclick="handleReq('${doc.id}', 'approve', ${r.amount}, '${r.userId}')" class="bg-green-500 text-white px-2 rounded">قبول</button><button onclick="handleReq('${doc.id}', 'reject', 0, '${r.userId}')" class="bg-red-500 text-white px-2 rounded">رفض</button></div></div>`; }); }
+    window.handleReq = async (reqId, action, amount, userId) => { const msg = prompt("رسالة للمستخدم:"); const reqRef = doc(db, "requests", reqId); if(action === 'approve') { await updateDoc(reqRef, { status: 'approved' }); const userRef = doc(db, "users", userId); const userSnap = await getDoc(userRef); await updateDoc(userRef, { coins: (userSnap.data().coins || 0) + amount }); await addDoc(collection(db, "notifications"), { to: userId, text: `✅ تمت الموافقة: ${msg || ''}`, read: false, timestamp: Date.now() }); } else { await updateDoc(reqRef, { status: 'rejected' }); await addDoc(collection(db, "notifications"), { to: userId, text: `❌ رفض: ${msg || ''}`, read: false, timestamp: Date.now() }); } fetchRequests(); }
+    async function fetchUsers() { const snap = await getDocs(collection(db, "users")); const list = document.getElementById('adminUsersSection'); list.innerHTML = ''; snap.forEach(d => { const u = d.data(); if(u.email !== ADMIN_EMAIL) list.innerHTML += `<div class="p-2 border mb-1 flex justify-between"><span>${u.name}</span><button class="text-red-500">حذف</button></div>`; }); }
+    function listenToNotifications() { const q = query(collection(db, "notifications"), where("to", "==", currentUser.uid)); onSnapshot(q, (snap) => { const unread = snap.docs.filter(d => !d.data().read); document.getElementById('notifBadge').style.display = unread.length ? 'block' : 'none'; }); }
+    window.toggleNotifications = async () => { document.getElementById('notifModal').classList.toggle('hidden'); const list = document.getElementById('notifList'); const q = query(collection(db, "notifications"), where("to", "==", currentUser.uid), orderBy("timestamp", "desc")); const snap = await getDocs(q); list.innerHTML = snap.empty ? 'لا توجد' : ''; snap.forEach(d => { const n = d.data(); list.innerHTML += `<div class="p-2 border-b">${n.text}</div>`; updateDoc(doc(db, "notifications", d.id), { read: true }); }); document.getElementById('notifBadge').style.display = 'none'; }
+    
+    // Chat Logic
+    window.renderConversationsList = async () => { const list = document.getElementById('conversationsList'); list.innerHTML = '<p class="text-center text-gray-500 mt-4">يرجى الدخول من الصفحة الرئيسية للمراسلة</p>'; };
+    window.openChat = (partnerId) => { 
+        currentChatPartner = partnerId; 
+        document.getElementById('chatModal').classList.remove('hidden'); 
+        const q = query(collection(db, "messages"), orderBy("timestamp", "asc"));
+        onSnapshot(q, (snapshot) => {
+            const msgs = snapshot.docs.map(d => d.data()).filter(m => (m.senderId === currentUser.uid && m.receiverId === partnerId) || (m.senderId === partnerId && m.receiverId === currentUser.uid));
+            const c = document.getElementById('chatMessages');
+            c.innerHTML = msgs.map(m => `<div class="chat-bubble ${m.senderId===currentUser.uid?'chat-me':'chat-them'}">${m.text}</div>`).join('');
+            c.scrollTop = c.scrollHeight;
+        });
+    };
+    window.closeChat = () => document.getElementById('chatModal').classList.add('hidden');
+    window.sendMessage = async () => { const txt = document.getElementById('chatInput').value; if(!txt) return; await addDoc(collection(db, "messages"), { senderId: currentUser.uid, receiverId: currentChatPartner, text: txt, timestamp: Date.now() }); document.getElementById('chatInput').value = ''; };
+
+    window.toggleProfileModal = () => document.getElementById('profileModal').classList.toggle('hidden');
+    window.updateProfileImage = (t) => { const f=document.getElementById('uploadAvatar').files[0]; if(f) { const r=new FileReader(); r.onload=async e=>{ await updateDoc(doc(db,"users",currentUser.uid),{avatar:e.target.result}); currentUser.avatar=e.target.result; updateUI(); }; r.readAsDataURL(f); } };
+
+</script>
+</body>
+</html>
